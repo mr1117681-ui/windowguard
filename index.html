@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WindowGuard — eligibility-first agent for reward windows</title>
+<style>
+  :root{--bg:#0b1020;--card:#141b33;--line:#26305a;--text:#e8ecf8;--muted:#9aa7cc;
+    --ok:#2fd08c;--bad:#ff6b6b;--warn:#ffb84d;--accent:#6ea8ff}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;
+    background:var(--bg);color:var(--text)}
+  header{padding:20px 24px;border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:24px} .sub{color:var(--muted);margin-top:4px;font-size:14px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 24px;max-width:1280px;margin:auto}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  h2{font-size:15px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  input,textarea,select{width:100%;background:#0e1430;color:var(--text);border:1px solid var(--line);
+    border-radius:8px;padding:9px;font:inherit;font-size:14px}
+  textarea{min-height:130px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{background:var(--accent);color:#06122e;border:0;border-radius:8px;padding:11px 16px;
+    font-weight:700;cursor:pointer;margin-top:14px}
+  button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);font-weight:600}
+  .samples button{margin:0 6px 6px 0;padding:7px 10px;font-size:13px}
+  .verdict{font-size:22px;font-weight:800;padding:12px;border-radius:10px;text-align:center}
+  .ELIGIBLE_TO_TRY{background:rgba(47,208,140,.15);color:var(--ok)}
+  .NOT_ELIGIBLE{background:rgba(255,107,107,.15);color:var(--bad)}
+  .UNVERIFIED{background:rgba(255,184,77,.15);color:var(--warn)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .pass{color:var(--ok)} .fail{color:var(--bad)} .unknown{color:var(--warn)}
+  pre{white-space:pre-wrap;background:#0e1430;border:1px solid var(--line);border-radius:8px;
+    padding:12px;font-size:13px;line-height:1.5}
+  .trace{font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.7}
+  .muted{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>WindowGuard</h1>
+  <div class="sub">Eligibility-first multi-agent guard for time-boxed rewards, claims and streaks.
+  Verify terms and eligibility <em>before</em> anyone promises money — then watch the window until redemption is proven.</div>
+</header>
+<main>
+  <section class="card">
+    <h2>1 · Opportunity intake</h2>
+    <div class="samples" id="samples"></div>
+    <label>Title</label>
+    <input id="title" value="NovaStreak Holiday Check-in">
+    <label>Official terms text (paste the real rules)</label>
+    <textarea id="terms"></textarea>
+    <div class="row">
+      <div><label>Window closes (local)</label><input id="close" type="datetime-local"></div>
+      <div><label>Timezone</label>
+        <select id="tz">
+          <option>Asia/Jakarta</option><option>UTC</option>
+          <option>America/New_York</option><option>Europe/London</option><option>Asia/Singapore</option>
+        </select></div>
+    </div>
+    <h2 style="margin-top:20px">2 · Your actual profile</h2>
+    <div class="row">
+      <div><label>Account status</label>
+        <select id="accountStatus"><option value="existing">Existing</option>
+        <option value="new">New</option><option value="unknown">Unknown</option></select></div>
+      <div><label>Verified social account</label>
+        <select id="verifiedSocial"><option value="no">No</option>
+        <option value="yes">Yes</option><option value="unknown">Unknown</option></select></div>
+      <div><label>KYC done</label>
+        <select id="kycDone"><option value="no">No</option>
+        <option value="yes">Yes</option><option value="unknown">Unknown</option></select></div>
+      <div><label>Held at snapshot</label>
+        <select id="snapshotHeld"><option value="no">No</option>
+        <option value="yes">Yes</option><option value="unknown">Unknown</option></select></div>
+      <div><label>Wallet ready</label>
+        <select id="walletReady"><option value="yes">Yes</option>
+        <option value="no">No</option><option value="unknown">Unknown</option></select></div>
+      <div><label>Capital policy</label>
+        <select id="freeOnly"><option value="true">Free only — never deposit</option>
+        <option value="false">May spend</option></select></div>
+    </div>
+    <button id="run">Run the 4 agents</button>
+    <button id="export" class="ghost">Export report JSON</button>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Verdict</h2>
+      <div id="verdict" class="verdict UNVERIFIED">Paste terms and run</div>
+      <p id="guardrail" class="muted"></p>
+      <div id="checks"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Agent trace</h2>
+      <div id="trace" class="trace muted">TermsAgent → EligibilityAgent → SchedulerAgent → AuditorAgent</div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Watch schedule (all checks before close)</h2>
+      <div id="schedule" class="muted">—</div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Alert (sent while action is still possible)</h2>
+      <pre id="alert">—</pre>
+      <button id="copy" class="ghost">Copy alert</button>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Ledger (proof, not schedules)</h2>
+      <div id="ledger" class="muted">No runs yet this session.</div>
+    </div>
+  </section>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

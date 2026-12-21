@@ -1,0 +1,11 @@
+{
+  "description": "Eligibility-first multi-agent guard for time-boxed reward, claim and streak windows.",
+  "license": "MIT",
+  "name": "windowguard",
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
