@@ -18,11 +18,13 @@ const GATE_PATTERNS = [
   { id: 'snapshot', label: 'Snapshot-based eligibility', kind: 'timing',
     re: /\b(snapshot|held (at|on|before)|holders? (at|as of)|balance (at|as of))\b/i },
   { id: 'invite', label: 'Invites / referrals required', kind: 'social',
-    re: /\b(invite|referral|refer)\b[^.]{0,60}\b(friend|user|people|sign[-\s]?ups?)\b/i },
+    re: /\b(invite|referral|refer)\b[^.]{0,60}\b(friends?|users?|people|sign[-\s]?ups?)\b/i },
   { id: 'wallet', label: 'Wallet connection / signing required', kind: 'account',
     re: /\b(connect (your )?wallet|sign (a |the )?(message|transaction)|wallet signature)\b/i },
   { id: 'gas_fee', label: 'On-chain fee / gas may apply', kind: 'capital',
     re: /\b(gas fee|network fee|claim fee|pay[^.]{0,30}\bfee)\b/i },
+  { id: 'trade_volume', label: 'Trading volume / paid activity required', kind: 'capital',
+    re: /\b(trade|trading volume|swap|stake|staking)\b[^.]{0,50}\b(to qualify|to unlock|to earn|at least|minimum|volume)\b/i },
   { id: 'streak', label: 'Daily streak / check-in required', kind: 'timing',
     re: /\b(daily (check[-\s]?in|reward|task)|streak|check in every day)\b/i },
   { id: 'region', label: 'Region restriction mentioned', kind: 'identity',
@@ -60,7 +62,14 @@ export function extractTerms(rawText) {
     // Negation guard: "no deposit required" is the absence of a gate.
     const before = text.slice(Math.max(0, m.index - 24), m.index).toLowerCase();
     if (/\b(no|not|without|never|free of)\b[^.]*$/.test(before)) continue;
-    gates.push({ id: g.id, label: g.label, kind: g.kind, evidence: m[0] });
+    const gate = { id: g.id, label: g.label, kind: g.kind, evidence: m[0] };
+    if (g.id === 'invite') {
+      const around = text.slice(Math.max(0, m.index - 40), m.index + m[0].length + 40);
+      const count = around.match(/\b(\d{1,4})\s*(friends?|users?|people|sign[-\s]?ups?|invites?)\b/i)
+        || around.match(/\binvite\s+(\d{1,4})\b/i);
+      if (count) gate.detail = 'inviteCount=' + count[1];
+    }
+    gates.push(gate);
   }
 
   let reward = { form: 'unknown', label: 'Reward form not stated in the text', evidence: null };
@@ -82,9 +91,15 @@ export function extractTerms(rawText) {
     unknowns.push('Text defers to additional terms that are not included here.');
   }
 
+  // Close-date hint: quote the phrase, never invent a year or timezone.
+  const closeMatch = text.match(/\b(ends?|closes?|deadline|until|before)\b[^.]{0,60}\b(\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(\s+\d{4})?|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(,?\s+\d{4})?|\d{4}-\d{2}-\d{2})\b/i);
+  const closeHint = closeMatch ? closeMatch[0].trim() : null;
+  if (!closeHint) unknowns.push('No close date/time phrase found in the text — confirm the deadline from the official page.');
+
   return {
     reward,
     headlineAmount,
+    closeHint,
     gates,
     unknowns,
     wordCount: text ? text.split(/\s+/).length : 0,

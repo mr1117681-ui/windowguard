@@ -25,6 +25,12 @@ export function runWindowGuard({ title, text, profile, closeAtISO, timeZone = 'A
   const terms = timed(trace, 'TermsAgent', () => extractTerms(text),
     (t) => `reward=${t.reward.form}, gates=${t.gates.length}, unknowns=${t.unknowns.length}`);
 
+  // A close time supplied by the user resolves the "no close phrase" unknown;
+  // without either, the verdict stays UNVERIFIED rather than guessing.
+  if (closeAtISO) {
+    terms.unknowns = terms.unknowns.filter((u) => !u.startsWith('No close date'));
+  }
+
   const eligibility = timed(trace, 'EligibilityAgent', () => evaluateEligibility(terms, profile),
     (e) => `verdict=${e.verdict}, checks=${e.checks.length}`);
 

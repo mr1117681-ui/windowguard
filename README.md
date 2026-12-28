@@ -4,6 +4,9 @@
 
 Built for the Zyrelyx Global AI Hackathon (Devpost), solo, December 2026.
 
+**Live demo:** https://mr1117681-ui.github.io/windowguard/  
+**Architecture & setup summary:** [ARCHITECTURE.md](ARCHITECTURE.md)
+
 ## The problem
 
 Every week, apps announce "win up to $100", snapshot gifts, streak bonuses and
@@ -65,7 +68,7 @@ Design choices that matter for reliability:
 
 ```bash
 npm start          # serves on http://localhost:4173
-npm test           # 8 engine tests (node:test, no dependencies)
+npm test           # 13 engine tests (node:test, no dependencies)
 ```
 
 Or open `index.html` through any static server. Try the four sample
@@ -75,10 +78,13 @@ gate (not eligible), and a headline-only announcement (unverified).
 ## Roadmap inside the hackathon window
 
 - [x] Core 4-agent engine + tests + demo UI (Dec 21)
-- [ ] Live deployment (GitHub Pages) + public repo polish
+- [x] Live deployment (GitHub Pages) + public repo (Dec 28)
+- [x] Invite-count + trade-volume gates, close-date hint, audit view,
+      HTML-escaping, 13 tests (Dec 28)
 - [ ] Optional LLM extraction adapter behind the same interface (free tier),
       with the deterministic engine as verifier
 - [ ] Multi-window dashboard: many tracked windows, one audit view
+      (ledger + audit flags already provide the data model)
 - [ ] Technical walkthrough video + Devpost submission (target Dec 30)
 
 ## License

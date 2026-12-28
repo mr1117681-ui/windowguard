@@ -17,7 +17,8 @@ export function evaluateEligibility(terms, profile) {
   let unverified = false;
 
   const add = (gate, status, reason) => {
-    checks.push({ gateId: gate.id, label: gate.label, status, reason, evidence: gate.evidence });
+    checks.push({ gateId: gate.id, label: gate.label, status, reason,
+      evidence: gate.evidence, detail: gate.detail || null });
     if (status === 'fail') hardFail = true;
     if (status === 'unknown') unverified = true;
   };
@@ -26,6 +27,7 @@ export function evaluateEligibility(terms, profile) {
     switch (gate.id) {
       case 'deposit':
       case 'purchase':
+      case 'trade_volume':
         if (profile.freeOnly) add(gate, 'fail', 'Requires capital; profile is free-only, so this route is skipped.');
         else add(gate, 'unknown', 'Requires capital; amount and risk must be confirmed before acting.');
         break;
@@ -63,7 +65,10 @@ export function evaluateEligibility(terms, profile) {
         else add(gate, 'unknown', 'Wallet readiness unverified; never sign with a seed phrase on a third-party site.');
         break;
       case 'invite':
-        add(gate, 'unknown', 'Invite count requirement must be read from the official terms before promising anything.');
+        add(gate, 'unknown', gate.detail
+          ? 'Terms require ' + gate.detail.replace('inviteCount=', '') +
+            ' invites — confirm they must be new, verified users before promising anything.'
+          : 'Invite count requirement must be read from the official terms before promising anything.');
         break;
       case 'streak':
         add(gate, 'pass', 'Daily streak: schedulable — the SchedulerAgent places checks before each reset.');

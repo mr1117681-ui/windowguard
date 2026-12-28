@@ -29,7 +29,7 @@ test('verified-social gate fails without a verified account', () => {
 });
 
 test('clean free streak is eligible to try, never a promise', () => {
-  const terms = extractTerms('Daily check-in streak earns points. Claim points in the app every week.');
+  const terms = extractTerms('Daily check-in streak earns points until Dec 31, 2026. Claim points in the app every week.');
   const e = evaluateEligibility(terms, profile);
   assert.equal(e.verdict, 'ELIGIBLE_TO_TRY');
   assert.match(e.promiseGuardrail, /not a guarantee/);
@@ -58,11 +58,48 @@ test('closed window is reported closed', () => {
 test('orchestrator produces trace, ledger entry and alert', () => {
   const r = runWindowGuard({
     title: 'NovaStreak Holiday Check-in',
-    text: 'Daily check-in streak earns points. Claim points in the app.',
+    text: 'Daily check-in streak earns points until Dec 31, 2026. Claim points in the app.',
     profile,
     closeAtISO: new Date(Date.now() + 72 * 3600e3).toISOString(),
   });
   assert.equal(r.trace.length, 4);
   assert.equal(r.ledgerEntry.verdict, 'ELIGIBLE_TO_TRY');
   assert.match(r.alert, /ELIGIBLE_TO_TRY/);
+});
+
+test('trade-volume gate fails a free-only profile', () => {
+  const terms = extractTerms('Trade at least $500 volume to qualify for cash. Claim after Dec 31, 2026.');
+  assert.ok(terms.gates.some((g) => g.id === 'trade_volume'));
+  assert.equal(evaluateEligibility(terms, profile).verdict, 'NOT_ELIGIBLE');
+});
+
+test('invite count is extracted with evidence, verdict stays unverified', () => {
+  const terms = extractTerms('Invite 3 friends to earn points. Claim points in the app before Dec 31, 2026.');
+  const gate = terms.gates.find((g) => g.id === 'invite');
+  assert.equal(gate.detail, 'inviteCount=3');
+  const e = evaluateEligibility(terms, profile);
+  assert.equal(e.verdict, 'UNVERIFIED');
+  assert.match(e.checks[0].reason, /3 invites/);
+});
+
+test('close-date hint quotes the phrase without inventing a timezone', () => {
+  const terms = extractTerms('Daily check-in earns points. Claim in the app. Event ends Dec 31, 2026.');
+  assert.match(terms.closeHint, /Dec 31, 2026/);
+  assert.ok(!terms.unknowns.some((u) => u.startsWith('No close date')));
+});
+
+test('no close phrase and no supplied close time stays unverified', () => {
+  const r = runWindowGuard({
+    title: 'No deadline stated',
+    text: 'Daily check-in streak earns points. Claim points in the app.',
+    profile, closeAtISO: null,
+  });
+  assert.equal(r.eligibility.verdict, 'UNVERIFIED');
+  assert.equal(r.schedule.status, 'unknown-close');
+});
+
+test('negated deposit is not a gate', () => {
+  const terms = extractTerms('Daily check-in earns points until Dec 31, 2026. Claim in the app. No deposit required.');
+  assert.ok(!terms.gates.some((g) => g.id === 'deposit'));
+  assert.equal(evaluateEligibility(terms, profile).verdict, 'ELIGIBLE_TO_TRY');
 });

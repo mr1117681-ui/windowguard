@@ -9,7 +9,7 @@ const OFFSETS_MS = [
 ];
 
 export function planSchedule(closeAtISO, now = new Date()) {
-  const close = new Date(closeAtISO);
+  const close = closeAtISO ? new Date(closeAtISO) : new Date(NaN);
   if (Number.isNaN(close.getTime())) {
     return { status: 'unknown-close', closeAt: null, checks: [],
       note: 'Close time is unknown — schedule a check for the official announcement instead of guessing.' };
